@@ -303,7 +303,6 @@ jobs:
           if (Test-Path -LiteralPath $stage) { Remove-Item -Recurse -Force -LiteralPath $stage }
           New-Item -ItemType Directory -Path $stage | Out-Null
           New-Item -ItemType Directory -Path (Join-Path $stage 'resources') | Out-Null
-          New-Item -ItemType Directory -Path (Join-Path $stage 'Data') | Out-Null
           Copy-Item -LiteralPath $exe -Destination $stage
           foreach ($c in $cores) { Copy-Item -LiteralPath $c.FullName -Destination $stage }
           $resItems = @()
