@@ -300,19 +300,21 @@ jobs:
           $sha = (git -C upstream rev-parse --short=12 HEAD).Trim()
           if (-not $sha) { throw 'cannot resolve upstream commit sha' }
           $stage = 'portable-stage'
+          $binDir = Join-Path $stage 'bin'
+          $resDir = Join-Path $binDir 'resources'
           if (Test-Path -LiteralPath $stage) { Remove-Item -Recurse -Force -LiteralPath $stage }
-          New-Item -ItemType Directory -Path $stage | Out-Null
-          New-Item -ItemType Directory -Path (Join-Path $stage 'resources') | Out-Null
-          Copy-Item -LiteralPath $exe -Destination $stage
-          foreach ($c in $cores) { Copy-Item -LiteralPath $c.FullName -Destination $stage }
+          New-Item -ItemType Directory -Path $binDir | Out-Null
+          New-Item -ItemType Directory -Path $resDir | Out-Null
+          Copy-Item -LiteralPath $exe -Destination $binDir
+          foreach ($c in $cores) { Copy-Item -LiteralPath $c.FullName -Destination $binDir }
           $resItems = @()
           if (Test-Path -LiteralPath $res) { $resItems = @(Get-ChildItem -LiteralPath $res -Force) }
           if ($resItems.Count -eq 0) {
             Write-Host '::warning::resources dir is missing or empty, skipping GeoIP/service seed files (app starts without them; core fetches Geo data on demand)'
           } else {
-            Copy-Item -Path (Join-Path $res '*') -Destination (Join-Path $stage 'resources') -Recurse -Force
+            Copy-Item -Path (Join-Path $res '*') -Destination $resDir -Recurse -Force
           }
-          Copy-Item -Path 'fork/portable/*' -Destination $stage -Force
+          Copy-Item -Path 'fork/portable/*' -Destination $stage -Recurse -Force
           "short_sha=$sha" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "staged from upstream $sha"
 
@@ -322,18 +324,17 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $exe = 'portable-stage/clash-verge.exe'
+          $exe = 'portable-stage/bin/clash-verge.exe'
           $size = (Get-Item -LiteralPath $exe).Length
           if ($size -lt 5MB) { throw "binary suspiciously small: $size bytes" }
           $fs = [System.IO.File]::OpenRead((Resolve-Path -LiteralPath $exe).Path)
           try { $mz = @($fs.ReadByte(), $fs.ReadByte()) } finally { $fs.Close() }
           if ($mz[0] -ne 0x4D -or $mz[1] -ne 0x5A) { throw 'invalid PE: MZ header missing' }
-          foreach ($need in @('clash-verge.exe', 'Start-Portable.ps1', 'Run-As-Admin.bat')) {
-            $hits = @(Get-ChildItem -LiteralPath 'portable-stage' -Filter $need -Recurse)
-            if ($hits.Count -eq 0) { throw "package missing required entry: $need" }
+          foreach ($need in @('bin/clash-verge.exe', 'bin/Start-Portable.ps1', 'Start-Portable.bat', 'Run-As-Admin.bat')) {
+            if (-not (Test-Path -LiteralPath (Join-Path 'portable-stage' $need))) { throw "package missing required entry: $need" }
           }
-          $bat = Get-ChildItem -LiteralPath 'portable-stage' -Filter '*.bat'
-          if (-not $bat) { throw 'package missing launcher bat' }
+          $sidecars = @(Get-ChildItem -LiteralPath 'portable-stage/bin' -Filter 'verge-mihomo*.exe')
+          if ($sidecars.Count -eq 0) { throw 'package missing mihomo sidecar' }
           Write-Host "Smoke OK: valid PE ($([math]::Round($size / 1MB, 1)) MB), all entries present"
 
       - name: Package with 7z
@@ -397,7 +398,7 @@ jobs:
             - **SHA256**: `${{ env.ZIP_SHA256 }}`
             - **Build run**: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-            Usage: extract the archive (keep the `Data/` folder next to the exe) and run the launcher bat. Do not run the exe directly.
+            Usage: extract the archive and run `Start-Portable.bat`. The `data/` folder is created on first launch and holds persistent data; to update, exit the app and replace the `bin/` folder, keeping `data/` unchanged. Do not run the exe directly.
           files: clash-verge-portable.zip
           make_latest: ${{ steps.set_release_tag.outputs.make_latest }}
           prerelease: ${{ steps.set_release_tag.outputs.prerelease }}
