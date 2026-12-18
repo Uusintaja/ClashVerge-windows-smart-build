@@ -1,9 +1,9 @@
 @echo off
-rem Portable launcher entry, elevated: delegates to Start-Portable.ps1 -Admin (one UAC prompt, for TUN).
+rem Portable launcher entry, elevated: delegates to bin\Start-Portable.ps1 -Admin (one UAC prompt, for TUN).
 setlocal
-set "PS1=%~dp0Start-Portable.ps1"
+set "PS1=%~dp0bin\Start-Portable.ps1"
 if not exist "%PS1%" (
-  echo [Error] Start-Portable.ps1 not found next to this bat.
+  echo [Error] bin\Start-Portable.ps1 not found. Keep the package layout intact.
   pause
   exit /b 1
 )

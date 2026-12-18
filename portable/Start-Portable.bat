@@ -1,11 +1,11 @@
 @echo off
-rem Portable launcher entry for Clash Verge Rev.
-rem Real logic lives in Start-Portable.ps1 next to this file.
-rem Usage: copy both files next to the unpacked exe and double-click this bat.
+rem Portable launcher entry for Clash Verge Rev (package root).
+rem Real logic lives in bin\Start-Portable.ps1.
+rem Usage: double-click this bat after extracting the package.
 setlocal
-set "PS1=%~dp0Start-Portable.ps1"
+set "PS1=%~dp0bin\Start-Portable.ps1"
 if not exist "%PS1%" (
-  echo [Error] Start-Portable.ps1 not found next to this bat.
+  echo [Error] bin\Start-Portable.ps1 not found. Keep the package layout intact.
   pause
   exit /b 1
 )

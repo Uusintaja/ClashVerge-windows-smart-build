@@ -2,15 +2,15 @@ diff --git a/src-tauri/src/utils/dirs.rs b/src-tauri/src/utils/dirs.rs
 index 236b3f1..0000000 100644
 --- a/src-tauri/src/utils/dirs.rs
 +++ b/src-tauri/src/utils/dirs.rs
-@@ -24,11 +24,30 @@ pub static CLASH_CONFIG: &str = "config.yaml";
+@@ -24,11 +24,31 @@ pub static CLASH_CONFIG: &str = "config.yaml";
  pub static VERGE_CONFIG: &str = "verge.yaml";
  pub static PROFILE_YAML: &str = "profiles.yaml";
  /// Marks that the one-shot raise of too-short auto-update intervals has already run.
  pub static UPDATE_INTERVAL_MIGRATED: &str = ".update-interval-migrated";
  
-+/// Portable override: the `Data/` folder next to the executable mirrors a
-+/// Windows user profile (`Data/Roaming` stands in for `%APPDATA%`). When the
-+/// launcher has prepared `Data/Roaming/<APP_ID>/`, keep all app data there
++/// Portable override: the `data/` folder next to `bin/` mirrors a Windows
++/// user profile (`data/Roaming` stands in for `%APPDATA%`). When the
++/// launcher has prepared `data/Roaming/<APP_ID>/`, keep all app data there
 +/// instead of the roaming profile. On Windows `dirs::data_dir()` resolves
 +/// through the Known Folder API and ignores process environment overrides,
 +/// so an env-only wrapper cannot redirect it; this early return is the hook.
@@ -18,7 +18,8 @@ index 236b3f1..0000000 100644
 +    let exe = std::env::current_exe().ok()?;
 +    let root = exe
 +        .parent()?
-+        .join("Data")
++        .parent()?
++        .join("data")
 +        .join("Roaming")
 +        .join(APP_ID);
 +    root.is_dir().then_some(root)
