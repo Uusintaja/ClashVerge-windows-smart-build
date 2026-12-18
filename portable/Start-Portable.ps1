@@ -4,11 +4,12 @@
 #>
 <#
 .SYNOPSIS
-  Clash Verge Rev portable launcher (zero code changes, env-var redirection).
+  Clash Verge Rev portable launcher (env-var shim + Data/ folder setup).
 .DESCRIPTION
   Redirects APPDATA / LOCALAPPDATA / WEBVIEW2_USER_DATA_FOLDER into
-  the Data/ folder next to the unpacked exe. Process-local only,
-  the system environment is not modified.
+  the Data/ folder next to the unpacked exe and creates the portable
+  layout (Roaming/<APP_ID>, Local, EBWebView, Tauri). Process-local
+  only, the system environment is not modified.
   Usage: copy this file next to the unpacked exe (same folder as clash-verge.exe),
   right-click -> Run with PowerShell, or:
   powershell -ExecutionPolicy Bypass -File .\Start-Portable.ps1
@@ -74,13 +75,15 @@ if (-not $Exe) {
 }
 
 # 2. Create portable data folders (Data/ mirrors a Windows profile:
-#    Data/Roaming/<APP_ID> is the app home the patched build reads)
+#    Data/Roaming/<APP_ID> is the app home the patched build reads;
+#    Data/Tauri holds Tauri-owned app dirs via appDirectoriesOverride)
 $Data = Join-Path $Base $DataDir
 $Roaming = Join-Path $Data "Roaming"
 $AppHome = Join-Path $Roaming $AppId
 $Local = Join-Path $Data "Local"
 $WebView = Join-Path $Data "EBWebView"
-foreach ($d in @($AppHome, $Local, $WebView)) {
+$Tauri = Join-Path $Data "Tauri"
+foreach ($d in @($AppHome, $Local, $WebView, $Tauri)) {
   if (-not (Test-Path -LiteralPath $d)) {
     New-Item -ItemType Directory -Path $d | Out-Null
   }
@@ -95,6 +98,7 @@ Write-Host ""
 Write-Host "[Portable mode]" -ForegroundColor Green
 Write-Host "  exe      : $Exe"
 Write-Host "  data     : $(Join-Path $env:APPDATA $AppId)"
+Write-Host "  Tauri    : $Tauri"
 Write-Host "  cache    : $env:LOCALAPPDATA"
 Write-Host "  WebView  : $env:WEBVIEW2_USER_DATA_FOLDER"
 Write-Host ""

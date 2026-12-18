@@ -1,0 +1,8 @@
+diff --git a/src-tauri/tauri.windows.conf.json b/src-tauri/tauri.windows.conf.json
+index 4ca9c66d..eca30936 100644
+--- a/src-tauri/tauri.windows.conf.json
++++ b/src-tauri/tauri.windows.conf.json
+@@ -24,2 +24,3 @@
+   "app": {
++    "appDirectoriesOverride": "./Data/Tauri",
+     "windows": [],
